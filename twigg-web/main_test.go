@@ -1320,7 +1320,7 @@ func TestSubmitCommitWithFixesTagClosesTheBug(t *testing.T) {
 	tw.Run("push")
 	tw.CheckOutContains("push succeeded")
 
-	b.Post("/aang/BookOne/c/1", map[string]string{"description": "fix the kettle\n\nFIXES=1"})
+	b.Post("/aang/BookOne/c/1", map[string]string{"description": "fix the kettle\n\nb/1\nFIXES=1"})
 	b.Post("/aang/BookOne/c/1/lgtm", map[string]string{"version": "0"})
 	b.Post("/aang/BookOne/c/1/submit", map[string]string{"version": "0"})
 
@@ -1331,6 +1331,10 @@ func TestSubmitCommitWithFixesTagClosesTheBug(t *testing.T) {
 	}
 	if len(list.Bugs) != 1 || list.Bugs[0].Number != 1 {
 		t.Fatalf("expected only b/1 to be closed, got %+v", list)
+	}
+	// Tagged twice, but counted once.
+	if c := list.Bugs[0]; c.CommitCount != 1 || c.LinesAdded != 1 || c.LinesRemoved != 0 {
+		t.Fatalf("expected b/1 with 1 commit, +1 and -0 lines, got %+v", c)
 	}
 	b.Get("/aang/BookOne/b/1")
 	b.CheckCurrentPageContains("closing-commit", "commitl")
