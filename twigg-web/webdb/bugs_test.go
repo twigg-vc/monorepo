@@ -305,6 +305,41 @@ func TestGetBugCountsComments(t *testing.T) {
 	}
 }
 
+func TestCountBugCommit(t *testing.T) {
+	b, w := newBugsDb(t)
+	for range 2 {
+		if _, err := b.CreateBug(w, bugsRepoId, bugsAuthorId, "Fix Iroh's tea", ""); err != nil {
+			t.Fatal(err)
+		}
+	}
+	commits := []struct {
+		number uint64
+		lines  int64
+	}{{1, 10}, {2, 3}, {1, 5}, {3, 7}}
+	for _, c := range commits {
+		if err := b.CountBugCommit(w, bugsRepoId, c.number, c.lines); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	found, _, err := b.SearchBugs(w, bugsearch.NewFilter(bugsRepoId), "", 10)
+	if err != nil || len(found) != 2 {
+		t.Fatalf("expected 2 bugs, got %+v (err=%v)", found, err)
+	}
+	got := map[uint64][2]int64{}
+	for _, f := range found {
+		got[f.Number] = [2]int64{f.CommitCount, f.DiffLineCount}
+	}
+	want := map[uint64][2]int64{1: {2, 15}, 2: {1, 3}}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("expected commits and lines %v, got %v", want, got)
+	}
+	b1, _, err := b.GetBug(w, bugsRepoId, 1)
+	if err != nil || b1.CommitCount != 2 || b1.DiffLineCount != 15 {
+		t.Fatalf("b/1: expected 2 commits and 15 lines, got %+v (err=%v)", b1, err)
+	}
+}
+
 func TestSetBugStatus(t *testing.T) {
 	b, w := newBugsDb(t)
 	b.SetNower(mockNow{now: time.UnixMilli(199)}, t)
