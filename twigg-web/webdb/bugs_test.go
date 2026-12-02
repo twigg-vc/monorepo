@@ -313,11 +313,12 @@ func TestCountBugCommit(t *testing.T) {
 		}
 	}
 	commits := []struct {
-		number uint64
-		lines  int64
-	}{{1, 10}, {2, 3}, {1, 5}, {3, 7}}
+		number  uint64
+		added   int64
+		removed int64
+	}{{1, 10, 4}, {2, 3, 0}, {1, 5, 1}, {3, 7, 2}}
 	for _, c := range commits {
-		if err := b.CountBugCommit(w, bugsRepoId, c.number, c.lines); err != nil {
+		if err := b.CountBugCommit(w, bugsRepoId, c.number, c.added, c.removed); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -326,17 +327,17 @@ func TestCountBugCommit(t *testing.T) {
 	if err != nil || len(found) != 2 {
 		t.Fatalf("expected 2 bugs, got %+v (err=%v)", found, err)
 	}
-	got := map[uint64][2]int64{}
+	got := map[uint64][3]int64{}
 	for _, f := range found {
-		got[f.Number] = [2]int64{f.CommitCount, f.DiffLineCount}
+		got[f.Number] = [3]int64{f.CommitCount, f.LinesAdded, f.LinesRemoved}
 	}
-	want := map[uint64][2]int64{1: {2, 15}, 2: {1, 3}}
+	want := map[uint64][3]int64{1: {2, 15, 5}, 2: {1, 3, 0}}
 	if !reflect.DeepEqual(got, want) {
-		t.Fatalf("expected commits and lines %v, got %v", want, got)
+		t.Fatalf("expected commits and added/removed lines %v, got %v", want, got)
 	}
 	b1, _, err := b.GetBug(w, bugsRepoId, 1)
-	if err != nil || b1.CommitCount != 2 || b1.DiffLineCount != 15 {
-		t.Fatalf("b/1: expected 2 commits and 15 lines, got %+v (err=%v)", b1, err)
+	if err != nil || b1.CommitCount != 2 || b1.LinesAdded != 15 || b1.LinesRemoved != 5 {
+		t.Fatalf("b/1: expected 2 commits, +15 and -5 lines, got %+v (err=%v)", b1, err)
 	}
 }
 

@@ -1098,11 +1098,11 @@ func (db WebDb) CloseBugIfNotClosed(writeCtx context.Context, repoId uint64, num
 	return db.db.CloseBugIfNotClosed(writeCtx, repoId, number, authorId, commitL)
 }
 
-// Adds a submitted commit that changed diffLineCount lines to the bug's
-// counts. Does nothing if the repo has no bug with the number.
+// Adds a submitted commit that added linesAdded and removed linesRemoved lines
+// to the bug's counts. Does nothing if the repo has no bug with the number.
 func (db WebDb) CountBugCommit(writeCtx context.Context, repoId uint64, number uint64,
-	diffLineCount int64) error {
-	return db.db.CountBugCommit(writeCtx, repoId, number, diffLineCount)
+	linesAdded, linesRemoved int64) error {
+	return db.db.CountBugCommit(writeCtx, repoId, number, linesAdded, linesRemoved)
 }
 
 // Returns up to limit of the newest events of the bug's timeline, ordered

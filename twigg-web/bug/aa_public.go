@@ -43,14 +43,15 @@ type Bug struct {
 	Priority       Priority
 	CommentCount   int64
 	CommitCount    int64 // submitted commits linked by a bug or fix tag
-	DiffLineCount  int64 // sum of the lines changed by those commits
+	LinesAdded     int64 // sum of the lines added by those commits
+	LinesRemoved   int64 // sum of the lines removed by those commits
 	CreatedOn      time.Time
 	UpdatedOn      time.Time
 }
 
 func NewBug(number uint64, title, body string, status Status,
 	authorUserId, assigneeUserId int64, priority Priority, commentCount int64,
-	commitCount, diffLineCount int64, createdOn, updatedOn time.Time) Bug {
+	commitCount, linesAdded, linesRemoved int64, createdOn, updatedOn time.Time) Bug {
 	return Bug{
 		Number:         number,
 		Title:          title,
@@ -61,7 +62,8 @@ func NewBug(number uint64, title, body string, status Status,
 		Priority:       priority,
 		CommentCount:   commentCount,
 		CommitCount:    commitCount,
-		DiffLineCount:  diffLineCount,
+		LinesAdded:     linesAdded,
+		LinesRemoved:   linesRemoved,
 		CreatedOn:      createdOn,
 		UpdatedOn:      updatedOn,
 	}
