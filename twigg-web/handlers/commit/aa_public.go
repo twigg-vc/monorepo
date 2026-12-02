@@ -119,6 +119,8 @@ type Db interface {
 		authorId int64, commitL uint64) (e bug.Event, isNotFoundErr bool, err error)
 	CloseBugIfNotClosed(writeCtx context.Context, repoId uint64, number uint64,
 		authorId int64, commitL uint64) error
+	CountBugCommit(writeCtx context.Context, repoId uint64, number uint64,
+		linesAdded, linesRemoved int64) error
 }
 
 type TrackClient interface {

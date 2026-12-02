@@ -1443,7 +1443,8 @@ func (hl handler) handlePostSubmit(w http.ResponseWriter,
 
 // Adds a "commit submitted" event to every bug referenced by a bug tag and
 // closes every bug referenced by a fixes tag (see commitparser) in description.
-// Missing bugs are ignored.
+// Counts the commit in each bug either tag references. Missing bugs are
+// ignored.
 func (hl handler) linkSubmittedCommitToBugs(w context.Context, repoId uint64, c commit.Commit, description string) error {
 	tags := commitparser.ParseCommitDescription(description)
 	for _, bugNumber := range tags.Bugs {
@@ -1462,6 +1463,17 @@ func (hl handler) linkSubmittedCommitToBugs(w context.Context, repoId uint64, c 
 		err := hl.db.CloseBugIfNotClosed(w, repoId, uint64(bugNumber), c.AuthorUserId, c.L)
 		if err != nil {
 			return fmt.Errorf("failed closing bug (bug=%d): %w", bugNumber, err)
+		}
+	}
+	linesAdded := c.DiffDataLinesCreated + c.DiffDataLinesModified
+	linesRemoved := c.DiffDataLinesDeleted + c.DiffDataLinesModified
+	for _, bugNumber := range slices.Concat(tags.Bugs, tags.Fixes) {
+		if bugNumber <= 0 {
+			continue
+		}
+		err := hl.db.CountBugCommit(w, repoId, uint64(bugNumber), linesAdded, linesRemoved)
+		if err != nil {
+			return fmt.Errorf("failed counting bug commit (bug=%d): %w", bugNumber, err)
 		}
 	}
 	return nil

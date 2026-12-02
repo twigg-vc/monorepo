@@ -70,6 +70,9 @@ type FrontendBug struct {
 	AssigneeUsername string
 	Priority         bug.Priority
 	CommentCount     int64
+	CommitCount      int64
+	LinesAdded       int64
+	LinesRemoved     int64
 	CreatedOn        time.Time
 	UpdatedOn        time.Time
 }

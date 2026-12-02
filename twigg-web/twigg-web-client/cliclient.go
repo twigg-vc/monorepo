@@ -106,6 +106,9 @@ func bugToFrontend(b bug.Bug, authorUsername, assigneeUsername string) FrontendB
 		AssigneeUsername: assigneeUsername,
 		Priority:         b.Priority,
 		CommentCount:     b.CommentCount,
+		CommitCount:      b.CommitCount,
+		LinesAdded:       b.LinesAdded,
+		LinesRemoved:     b.LinesRemoved,
 		CreatedOn:        b.CreatedOn,
 		UpdatedOn:        b.UpdatedOn,
 	}
