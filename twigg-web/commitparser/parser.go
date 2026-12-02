@@ -2,6 +2,7 @@ package commitparser
 
 import (
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -35,6 +36,7 @@ func parseCommitDescription(desc string) Tags {
 		bugs.addMatch(bugTagRe.FindStringSubmatch(line))
 		fixes.addMatch(fixesTagRe.FindStringSubmatch(line))
 	}
+	bugs.numbers = slices.DeleteFunc(bugs.numbers, func(n int64) bool { return fixes.seen[n] })
 	return Tags{Bugs: bugs.numbers, Fixes: fixes.numbers}
 }
 

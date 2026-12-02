@@ -119,9 +119,9 @@ func TestParseCommitDescription(t *testing.T) {
 			want: commitparser.Tags{Fixes: []int64{42, 17}},
 		},
 		{
-			name: "FIXES and BUG tags for the same bug fill both lists",
-			desc: "fix the tea kettle\n\nBUG=42\nFIXES=42",
-			want: commitparser.Tags{Bugs: []int64{42}, Fixes: []int64{42}},
+			name: "FIXES tag takes precedence over a BUG tag for the same bug",
+			desc: "fix the tea kettle\n\nBUG=42\nb/17\nFIXES=42",
+			want: commitparser.Tags{Bugs: []int64{17}, Fixes: []int64{42}},
 		},
 		{
 			name: "FIXES= embedded mid-line does not match",

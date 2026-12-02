@@ -1,5 +1,6 @@
 package commitparser
 
+// A bug tagged both ways is only in Fixes.
 type Tags struct {
 	Bugs  []int64
 	Fixes []int64
