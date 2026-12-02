@@ -24,7 +24,7 @@ func (db webDb) searchBugs(ctx context.Context, f bugsearch.Filter, cursor strin
 	q.WriteString(`
 		SELECT b.number, b.title, '' AS body, b.status, b.authorId, b.assigneeUserId, b.priority,
 			COALESCE((SELECT count FROM bug_event_counts c WHERE c.bugId = b.bugId AND c.kind = ?), 0),
-			b.createdOnUnixMilli, b.updatedOnUnixMilli
+			b.commitCount, b.diffLineCount, b.createdOnUnixMilli, b.updatedOnUnixMilli
 		FROM bugs b
 		WHERE b.repoId = ?`)
 	args := []any{bug.EventKind_Comment, f.RepoId}

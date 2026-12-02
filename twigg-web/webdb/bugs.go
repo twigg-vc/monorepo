@@ -17,7 +17,8 @@ func scanBug(s rowScanner) (bug.Bug, error) {
 	var b bug.Bug
 	var createdOn, updatedOn int64
 	err := s.Scan(&b.Number, &b.Title, &b.Body, &b.Status, &b.AuthorUserId,
-		&b.AssigneeUserId, &b.Priority, &b.CommentCount, &createdOn, &updatedOn)
+		&b.AssigneeUserId, &b.Priority, &b.CommentCount, &b.CommitCount, &b.DiffLineCount,
+		&createdOn, &updatedOn)
 	if err != nil {
 		return bug.Bug{}, err
 	}
@@ -80,7 +81,7 @@ func (db webDb) GetBug(ctx context.Context, repoId uint64, number uint64) (
 	row := db.s.QueryRow(ctx, `
 		SELECT b.number, b.title, b.body, b.status, b.authorId, b.assigneeUserId, b.priority,
 			COALESCE((SELECT count FROM bug_event_counts c WHERE c.bugId = b.bugId AND c.kind = ?), 0),
-			b.createdOnUnixMilli, b.updatedOnUnixMilli
+			b.commitCount, b.diffLineCount, b.createdOnUnixMilli, b.updatedOnUnixMilli
 		FROM bugs b
 		WHERE b.repoId = ? AND b.number = ?
 	`, bug.EventKind_Comment, repoId, number)
@@ -311,6 +312,18 @@ func (db webDb) CloseBugIfNotClosed(writeCtx context.Context, repoId uint64, num
 		return fmt.Errorf("failed inserting bug closing commit: %w", err)
 	}
 	return db.updateBugStatus(writeCtx, repoId, number, bug.Status_Closed)
+}
+
+func (db webDb) CountBugCommit(writeCtx context.Context, repoId uint64, number uint64,
+	diffLineCount int64) error {
+	_, err := db.s.Exec(writeCtx, `
+		UPDATE bugs SET commitCount = commitCount + 1, diffLineCount = diffLineCount + ?
+		WHERE repoId = ? AND number = ?
+	`, diffLineCount, repoId, number)
+	if err != nil {
+		return fmt.Errorf("failed counting bug commit (repoId=%v number=%v): %w", repoId, number, err)
+	}
+	return nil
 }
 
 // Also bumps the bug's updatedOn and its count of the kind. The caller must
