@@ -278,6 +278,9 @@ export interface Bug {
     AssigneeUsername: string // empty when unassigned
     Priority: BugPriority
     CommentCount: number
+    CommitCount: number
+    LinesAdded: number
+    LinesRemoved: number
     CreatedOn: string
     UpdatedOn: string
 }

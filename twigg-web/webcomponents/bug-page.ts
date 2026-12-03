@@ -225,6 +225,17 @@ export class BugPage extends LitElement {
                     <span class="meta-label">Comments</span>
                     <span>${b.CommentCount}</span>
                 </div>
+                <div class="meta-item">
+                    <span class="meta-label">Commits</span>
+                    <span>${b.CommitCount}</span>
+                </div>
+                <div class="meta-item">
+                    <span class="meta-label">Changes</span>
+                    <span class="diff-counts">
+                        <span class="diff-counts-added">+${b.LinesAdded}</span>
+                        <span class="diff-counts-removed">-${b.LinesRemoved}</span>
+                    </span>
+                </div>
             </aside>
         `
     }
@@ -766,6 +777,18 @@ export class BugPage extends LitElement {
         .meta-item + .meta-item {
             border-top: 1px solid var(--color-border);
             padding-top: var(--space3);
+        }
+        .diff-counts {
+            display: inline-flex;
+            align-items: center;
+            gap: var(--space1);
+            font-variant-numeric: tabular-nums;
+        }
+        .diff-counts-added {
+            color: var(--diff-plus-count);
+        }
+        .diff-counts-removed {
+            color: var(--diff-minus-count);
         }
         .no-assignee {
             color: var(--color-text-muted);
