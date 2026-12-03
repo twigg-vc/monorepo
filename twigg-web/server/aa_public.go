@@ -250,7 +250,7 @@ func (s *Srv) Run(runInMaintenanceMode bool) {
 	}
 	orgHelper := orghelper.NewHelper(sDb, getAllOrgRepoIdsAdaptor{repoService: rSrv})
 	if !s.C.SkipMigrations {
-		runGoMigrations(sDb)
+		runGoMigrations(sDb, rSrv)
 	}
 
 	// Seed the db with some users and repos if the config specifies
