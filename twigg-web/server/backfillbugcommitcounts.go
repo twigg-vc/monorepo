@@ -2,7 +2,7 @@ package server
 
 import (
 	"context"
-	"log"
+	"fmt"
 	"monorepo/twigg-web/bug"
 	"monorepo/twigg-web/webdb"
 )
@@ -13,7 +13,6 @@ var backfillPageSize = 100
 type commitLinesFunc func(ctx context.Context, repoId uint64, commitL uint64) (
 	linesAdded, linesRemoved int64, err error)
 
-// Skips a commit it can't read, so it doesn't stop the server from starting.
 func backfillBugCommits(w context.Context, db webdb.WebDb, commitLines commitLinesFunc,
 	repoId uint64, number uint64) error {
 	counted := map[uint64]bool{}
@@ -37,8 +36,7 @@ func backfillBugCommits(w context.Context, db webdb.WebDb, commitLines commitLin
 			counted[commitL] = true
 			added, removed, err := commitLines(w, repoId, commitL)
 			if err != nil {
-				log.Printf("skipping c/%d of b/%d (repoId=%d): %s", commitL, number, repoId, err)
-				continue
+				return fmt.Errorf("failed reading c/%d of b/%d (repoId=%d): %w", commitL, number, repoId, err)
 			}
 			if err := db.CountBugCommit(w, repoId, number, added, removed); err != nil {
 				return err

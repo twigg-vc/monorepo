@@ -24,7 +24,7 @@ func TestBackfillBugCommits(t *testing.T) {
 	if _, err := db.CreateBug(w, repoId, authorId, "Fix Iroh's tea", ""); err != nil {
 		t.Fatal(err)
 	}
-	for _, commitL := range []uint64{10, 11, 12} {
+	for _, commitL := range []uint64{10, 11} {
 		if _, _, err := db.AddBugSubmittedCommit(w, repoId, 1, authorId, commitL); err != nil {
 			t.Fatal(err)
 		}
@@ -46,5 +46,12 @@ func TestBackfillBugCommits(t *testing.T) {
 	b, _, err := db.GetBug(w, repoId, 1)
 	if err != nil || b.CommitCount != 2 || b.LinesAdded != 8 || b.LinesRemoved != 3 {
 		t.Fatalf("expected c/10 and c/11 counted once each, got %+v (err=%v)", b, err)
+	}
+
+	if _, _, err := db.AddBugSubmittedCommit(w, repoId, 1, authorId, 12); err != nil {
+		t.Fatal(err)
+	}
+	if err := backfillBugCommits(w, db, commitLines, repoId, 1); err == nil {
+		t.Fatalf("expected reading c/12 to fail")
 	}
 }
