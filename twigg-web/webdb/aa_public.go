@@ -883,6 +883,16 @@ func (db WebDb) GetUserByCliKeyHash(ctx context.Context,
 	return db.db.GetUserByCliKeyHash(ctx, cliKeyHash)
 }
 
+// Reports whether the go migration with the name was recorded as run.
+func (db WebDb) HasRunGoMigration(ctx context.Context, name string) (bool, error) {
+	return db.db.HasRunGoMigration(ctx, name)
+}
+
+// Records that the go migration with the name ran, so it doesn't run again.
+func (db WebDb) RecordGoMigration(writeCtx context.Context, name string) error {
+	return db.db.RecordGoMigration(writeCtx, name)
+}
+
 // Returns the total number of users.
 func (db WebDb) CountUsers(ctx context.Context) (int64, error) {
 	return db.db.CountUsers(ctx)
