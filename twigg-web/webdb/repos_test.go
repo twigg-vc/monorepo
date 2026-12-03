@@ -4,6 +4,7 @@ import (
 	"errors"
 	"monorepo/twigg-web/repo"
 	"monorepo/twigg-web/webdb"
+	"reflect"
 	"testing"
 )
 
@@ -499,5 +500,47 @@ func TestSetRepoSanitizedGitMirrorUrl(t *testing.T) {
 	err = b.ArchiveRepo(w, ownerId, repoId)
 	if err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestGetAllRepoIds(t *testing.T) {
+	b, cl, err := webdb.NewMem()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer cl()
+	w, closeW, _, err := b.BeginWrite()
+	defer closeW()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, r := range []struct {
+		ownerId int64
+		name    string
+	}{{400, "book-one"}, {401, "book-two"}, {400, "book-three"}} {
+		if _, err := b.CreateRepo(w, r.ownerId, r.name, ""); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	pages := []struct {
+		afterRepoId uint64
+		limit       int
+		want        []uint64
+	}{
+		{0, 2, []uint64{1, 2}},
+		{2, 2, []uint64{3}},
+		{0, 3, []uint64{1, 2, 3}},
+		{3, 3, []uint64{}},
+	}
+	for _, p := range pages {
+		ids, err := b.GetAllRepoIds(w, p.afterRepoId, p.limit)
+		if err != nil || !reflect.DeepEqual(ids, p.want) {
+			t.Fatalf("after %d, limit %d: expected %v, got %v (err=%v)",
+				p.afterRepoId, p.limit, p.want, ids, err)
+		}
+	}
+	if _, err := b.GetAllRepoIds(w, 0, 0); err == nil {
+		t.Fatalf("expected limit 0 to fail")
 	}
 }
