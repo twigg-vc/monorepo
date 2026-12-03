@@ -55,3 +55,52 @@ func TestBackfillBugCommits(t *testing.T) {
 		t.Fatalf("expected reading c/12 to fail")
 	}
 }
+
+func TestBackfillBugCommitCountsOfEveryRepo(t *testing.T) {
+	backfillPageSize = 1
+	t.Cleanup(func() { backfillPageSize = 100 })
+	db, cl, err := webdb.NewMem()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(cl)
+	w, closeW, _, err := db.BeginWrite()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(closeW)
+	linkNewBug := func(repoId, commitL uint64) {
+		b, err := db.CreateBug(w, repoId, 3, "Fix Iroh's tea", "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, _, err := db.AddBugSubmittedCommit(w, repoId, b.Number, 3, commitL); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, name := range []string{"book-one", "book-two"} {
+		if _, err := db.CreateRepo(w, 400, name, ""); err != nil {
+			t.Fatal(err)
+		}
+	}
+	linkNewBug(1, 10)
+	linkNewBug(1, 11)
+	if err := db.CountBugCommit(w, 1, 2, 1, 0); err != nil {
+		t.Fatal(err)
+	}
+	linkNewBug(2, 12)
+	err = backfillBugCommitCounts(w, db, func(_ context.Context, _ uint64, commitL uint64) (int64, int64, error) {
+		return int64(commitL), 0, nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, want := range []struct{ repoId, number uint64 }{{1, 1}, {1, 2}, {2, 1}} {
+		b, _, err := db.GetBug(w, want.repoId, want.number)
+		if err != nil || b.CommitCount != 1 {
+			t.Fatalf("repo %d b/%d: expected 1 commit, got %+v (err=%v)",
+				want.repoId, want.number, b, err)
+		}
+	}
+}
