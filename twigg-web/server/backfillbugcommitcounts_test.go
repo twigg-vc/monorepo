@@ -104,3 +104,40 @@ func TestBackfillBugCommitCountsOfEveryRepo(t *testing.T) {
 		}
 	}
 }
+
+func TestBackfillBugCommitCountsRunsOnce(t *testing.T) {
+	db, cl, err := webdb.NewMem()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(cl)
+	w, closeW, _, err := db.BeginWrite()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(closeW)
+	if _, err := db.CreateRepo(w, 400, "book-one", ""); err != nil {
+		t.Fatal(err)
+	}
+	commitLines := func(context.Context, uint64, uint64) (int64, int64, error) {
+		return 1, 0, nil
+	}
+	if err := backfillBugCommitCounts(w, db, commitLines); err != nil {
+		t.Fatal(err)
+	}
+
+	b, err := db.CreateBug(w, 1, 3, "Fix Iroh's tea", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := db.AddBugSubmittedCommit(w, 1, b.Number, 3, 10); err != nil {
+		t.Fatal(err)
+	}
+	if err := backfillBugCommitCounts(w, db, commitLines); err != nil {
+		t.Fatal(err)
+	}
+	got, _, err := db.GetBug(w, 1, b.Number)
+	if err != nil || got.CommitCount != 0 {
+		t.Fatalf("expected the second run to count nothing, got %+v (err=%v)", got, err)
+	}
+}
