@@ -139,6 +139,28 @@ func (db webDb) GetArchivedRepoIds(ctx context.Context, ownerId int64) (iterator
 	return repoIdIter{repoIds: repoIds}, nil
 }
 
+func (db webDb) GetAllRepoIds(ctx context.Context, afterRepoId uint64, limit int) ([]uint64, error) {
+	if limit <= 0 {
+		return nil, fmt.Errorf("invalid limit %d", limit)
+	}
+	rows, err := db.s.Query(ctx, `
+		SELECT repoId FROM repos WHERE repoId > ? ORDER BY repoId LIMIT ?
+	`, afterRepoId, limit)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get repo ids: %w", err)
+	}
+	defer rows.Close()
+	repoIds := []uint64{}
+	for rows.Next() {
+		var repoId uint64
+		if err := rows.Scan(&repoId); err != nil {
+			return nil, fmt.Errorf("failed to scan repo id: %w", err)
+		}
+		repoIds = append(repoIds, repoId)
+	}
+	return repoIds, rows.Err()
+}
+
 func (db webDb) SetRepoPublic(writeCtx context.Context,
 	ownerId int64, displayName string) error {
 	_, err := db.s.Exec(writeCtx, `

@@ -484,6 +484,12 @@ func (db WebDb) GetReposByOwnerId(ctx context.Context, ownerId int64) (iterator.
 	return db.db.GetReposByOwnerId(ctx, ownerId)
 }
 
+// Returns up to limit repo ids greater than afterRepoId, archived ones
+// included, in creation order. Pass 0 for the first page, then the last id.
+func (db WebDb) GetAllRepoIds(ctx context.Context, afterRepoId uint64, limit int) ([]uint64, error) {
+	return db.db.GetAllRepoIds(ctx, afterRepoId, limit)
+}
+
 // Moves the repo row to archived_repos, stamping the archive date.
 // Returns ErrNotFound if the repo doesn't exist.
 func (db WebDb) ArchiveRepo(writeCtx context.Context, ownerId int64, repoId uint64) error {
